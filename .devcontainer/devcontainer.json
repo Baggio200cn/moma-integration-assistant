@@ -1,0 +1,7 @@
+{
+  "name": "MoMA 接入助手",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [18437],
+  "portsAttributes": {"18437":{"label":"MoMA 接入与对话测试","onAutoForward":"notify"}},
+  "postStartCommand": "nohup node server.mjs >/tmp/moma-assistant.log 2>&1 </dev/null &"
+}

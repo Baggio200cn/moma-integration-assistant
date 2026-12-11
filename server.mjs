@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {testText,httpsEndpoint,validateCatalog,recommend,notices} from './core.mjs';
-const env=process.env, port=Number(env.PORT||18437),origin=env.PUBLIC_ORIGIN ? httpsEndpoint(env.PUBLIC_ORIGIN).origin : 'http://127.0.0.1:'+port;
+const env=process.env, port=Number(env.PORT||18437),localHost='127.0.0.1:'+port;
+const forwarded=env.CODESPACES==='true' && env.CODESPACE_NAME && env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+  ? 'https://'+env.CODESPACE_NAME+'-'+port+'.'+env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN : '';
+const publicUrl=env.PUBLIC_ORIGIN || forwarded;
+const origin=publicUrl ? httpsEndpoint(publicUrl).origin : 'http://'+localHost;
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
 const project=read(env.PROJECT_FILE||'project.example.json');
 const dir=env.STATE_DIR||'state', file=path.join(dir,'project.json');
@@ -44,7 +48,7 @@ let testing=false;
 http.createServer(async(req,res)=>{
   const json=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json;charset=utf-8'});res.end(JSON.stringify(data));};
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','SAMEORIGIN');
-  if(req.headers.host!==new URL(origin).host)return json(403,{error:'非法 Host'});
+  if(![new URL(origin).host,localHost,'localhost:'+port].includes(req.headers.host))return json(403,{error:'非法 Host'});
   if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});return res.end(page);}
   if(req.method==='GET'&&req.url==='/assistant-logo.png'){res.writeHead(200,{'Content-Type':'image/png'});return res.end(fs.readFileSync(new URL('./assistant-logo.png',import.meta.url)));}
   if(req.method==='GET'&&req.url==='/widget.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(fs.readFileSync(new URL('./widget.js',import.meta.url)));}
