@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>MoMA 项目接入助手</title>
+<style>body{font:16px system-ui;max-width:720px;margin:2rem auto;padding:1rem;color:#203b37}input,select,button{font:inherit;padding:.5rem;margin:.4rem}label{display:block}pre{white-space:pre-wrap}button{cursor:pointer}</style>
+<h1>MoMA 项目接入助手</h1><h2 id="project"></h2><p id="catalog"></p><pre id="alerts"></pre>
+<label>业务用途<select id="tasks"></select></label><label>模型 ID<input id="model"></label><p id="reason"></p>
+<form id="form"><label>项目 API Key<input id="key" type="password" autocomplete="off" required></label><button id="test">发送一次真实文本测试</button> 按平台规则可能计费</form><pre id="result"></pre>
+<h2>项目反馈</h2><label>报告周期<select id="policy"><option value="daily">每日（北京时间）</option><option value="project-end">项目结束时</option></select></label>
+<button id="finish">汇总本项目测试用量</button><pre id="reports"></pre><details><summary>测试回执</summary><pre id="history"></pre></details>
+<script>
+const el=id=>document.getElementById(id),show=x=>JSON.stringify(x,null,2);
+async function call(path,data={}){const r=await fetch(path.slice(1),{method:'POST',headers:{'Content-Type':'application/json','X-Local-Token':'__LOCAL_TOKEN__'},body:JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
+let rows=[];
+function select(){const row=rows[el('tasks').selectedIndex];if(!row)return;el('model').value=row.model;el('reason').textContent=row.reason;el('test').disabled=row.kind!=='text';}
+async function load(initial){const s=await call('/state');rows=s.tasks;if(initial){el('tasks').replaceChildren(...rows.map(r=>new Option(r.name,r.name)));select()}el('project').textContent=s.project;el('catalog').textContent=s.catalogError||(s.synced?'目录同步于 '+s.synced:'当前读取项目示例，等待配置平台目录');el('alerts').textContent=s.alerts.join('\n');el('policy').value=s.policy;el('reports').textContent=show(s.reports);el('history').textContent=show(s.receipts);}
+el('tasks').onchange=select;el('form').onsubmit=async e=>{e.preventDefault();const key=el('key').value;el('key').value='';el('test').disabled=true;el('result').textContent='等待平台回执…';try{el('result').textContent=show(await call('/test',{task:el('tasks').value,model:el('model').value,key}));await load(false)}catch(e){el('result').textContent=e.message}finally{el('test').disabled=rows[el('tasks').selectedIndex]?.kind!=='text'}};
+el('policy').onchange=()=>call('/policy',{policy:el('policy').value});el('finish').onclick=async()=>{el('result').textContent=show(await call('/finish'));await load(false)};load(true);setInterval(()=>load(false),60000);
+</script>
