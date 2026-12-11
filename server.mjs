@@ -45,6 +45,7 @@ http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','SAMEORIGIN');
   if(req.headers.host!==new URL(origin).host)return json(403,{error:'非法 Host'});
   if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});return res.end(page);}
+  if(req.method==='GET'&&req.url==='/assistant-logo.png'){res.writeHead(200,{'Content-Type':'image/png'});return res.end(fs.readFileSync(new URL('./assistant-logo.png',import.meta.url)));}
   if(req.method==='GET'&&req.url==='/widget.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(fs.readFileSync(new URL('./widget.js',import.meta.url)));}
   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-local-token']!==token)return json(403,{error:'请从本机助手页面操作'});
   try{
