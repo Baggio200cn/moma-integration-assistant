@@ -1,15 +1,8 @@
 {
-  "name":"驭课接入示例",
-  "tasks":[
-    {"name":"备课资料抽取","kind":"text","suggest":"kimi-k3"},
-    {"name":"课程蓝图","kind":"text","suggest":"kimi-k3"},
-    {"name":"教学设计与课件文案","kind":"text","suggest":"deepseek-v4-pro-fy"},
-    {"name":"正式讲稿","kind":"text","suggest":"deepseek-v4-pro-fy"},
-    {"name":"图片理解","kind":"vision","suggest":""},
-    {"name":"配图规划","kind":"text","suggest":"kimi-k3"},
-    {"name":"课件配图","kind":"image","suggest":""},
-    {"name":"视频任务包策划","kind":"text","suggest":"kimi-k3"},
-    {"name":"视频生成","kind":"video","suggest":""},
-    {"name":"独立评测","kind":"text","suggest":""}
+  "name": "渠道项目联调",
+  "tasks": [
+    {"name":"客服问答","kind":"text","suggest":""},
+    {"name":"业务文档摘要","kind":"text","suggest":""},
+    {"name":"单据图片识别","kind":"vision","suggest":""}
   ]
 }

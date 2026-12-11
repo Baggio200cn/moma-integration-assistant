@@ -10,10 +10,12 @@ const forwarded=env.CODESPACES==='true' && env.CODESPACE_NAME && env.GITHUB_CODE
 const publicUrl=env.PUBLIC_ORIGIN || forwarded;
 const origin=publicUrl ? httpsEndpoint(publicUrl).origin : 'http://'+localHost;
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
-const project=read(env.PROJECT_FILE||'project.example.json');
 const dir=env.STATE_DIR||'state', file=path.join(dir,'project.json');
+const previous=fs.existsSync(file)?read(file):null;
+const defaultProject=previous?.name==='驭课接入示例'?'project.yuke.json':'project.example.json';
+const project=read(env.PROJECT_FILE||defaultProject);
 fs.mkdirSync(dir,{recursive:true});
-const state=fs.existsSync(file)?read(file):{name:project.name,catalog:null,alerts:[],receipts:[],reports:[],policy:'daily'};
+const state=previous??{name:project.name,catalog:null,alerts:[],receipts:[],reports:[],policy:'daily'};
 if(state.name!==project.name)throw Error('请给此项目指定单独的 STATE_DIR');
 function save(){fs.writeFileSync(file+'.tmp',JSON.stringify(state),{mode:0o600});fs.renameSync(file+'.tmp',file);}
 const token=randomUUID(), day=at=>new Date(Date.parse(at)+8*3600000).toISOString().slice(0,10);

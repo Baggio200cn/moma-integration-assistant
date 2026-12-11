@@ -1,0 +1,15 @@
+{
+  "name":"驭课接入示例",
+  "tasks":[
+    {"name":"备课资料抽取","kind":"text","suggest":"kimi-k3"},
+    {"name":"课程蓝图","kind":"text","suggest":"kimi-k3"},
+    {"name":"教学设计与课件文案","kind":"text","suggest":"deepseek-v4-pro-fy"},
+    {"name":"正式讲稿","kind":"text","suggest":"deepseek-v4-pro-fy"},
+    {"name":"图片理解","kind":"vision","suggest":""},
+    {"name":"配图规划","kind":"text","suggest":"kimi-k3"},
+    {"name":"课件配图","kind":"image","suggest":""},
+    {"name":"视频任务包策划","kind":"text","suggest":"kimi-k3"},
+    {"name":"视频生成","kind":"video","suggest":""},
+    {"name":"独立评测","kind":"text","suggest":""}
+  ]
+}

@@ -1,19 +1,17 @@
-<!doctype html><meta charset=utf-8><link rel="icon" type="image/png" href="assistant-logo.png"><title>MoMA 项目接入助手</title>
-<style>body{font:16px system-ui;max-width:720px;margin:2rem auto;padding:1rem;color:#203b37}input,select,button{font:inherit;padding:.5rem;margin:.4rem}label{display:block}pre{white-space:pre-wrap}button{cursor:pointer}</style>
-<h1 style="display:flex;align-items:center;gap:.5rem"><img src="assistant-logo.png" width="56" height="56" alt="">MoMA 项目接入助手</h1><h2 id="project"></h2><p id="catalog"></p><pre id="alerts"></pre>
-<label>业务用途<select id="tasks"></select></label><label>模型 ID<input id="model"></label><p id="reason"></p>
-<form id="form"><label>项目 API Key<input id="key" type="password" autocomplete="off" required></label><button id="test">发送一次真实文本测试</button> 按平台规则可能计费</form><pre id="result"></pre>
-<section aria-label="助手对话"><h2><img src="assistant-logo.png" width="36" alt=""> 与接入助手对话</h2>
-<label>你的问题<textarea id="question" maxlength="2400" rows="3" placeholder="例如：这个项目该选哪个文本模型？"></textarea></label>
-<button type="button" id="ask">发送给助手</button><button type="button" id="clearChat">清空对话</button><p>使用上方文本模型和密钥，发送一轮可能计费。对话只保留在本页。</p>
-<pre id="conversation" aria-live="polite"></pre></section><h2>项目反馈</h2><label>报告周期<select id="policy"><option value="daily">每日（北京时间）</option><option value="project-end">项目结束时</option></select></label>
-<button id="finish">汇总本项目测试用量</button><pre id="reports"></pre><details><summary>测试回执</summary><pre id="history"></pre></details>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assistant-logo.png"><title>MoMA 接入助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#153d40;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}main{max-width:840px;margin:auto;padding:clamp(12px,3vw,32px)}header{background:#123f46;color:white;padding:22px;border-radius:18px;display:flex;gap:15px;align-items:center}header img{background:white;border-radius:14px}h1,h2,p{margin:0}h1{font-size:clamp(21px,4vw,32px)}header p{color:#c4e2df}section,details{background:white;border:1px solid #d5e1df;border-radius:14px;margin:14px 0;padding:18px}h2{font-size:18px;margin-bottom:12px}label{display:grid;gap:5px;margin:12px 0;font-weight:600}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;border:1px solid #a8c1bd;padding:10px;border-radius:8px;background:#fbfdfc;color:inherit}button{cursor:pointer;background:#006963;color:white;border:0;border-radius:8px;padding:9px 15px;font-weight:600}button:disabled{opacity:.55;cursor:default}.secondary{background:#e7f0ed;color:#184d48}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;background:#eff6f4;padding:12px;border-radius:8px}pre:empty{display:none}.hint{font-size:13px;color:#4e6666}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}summary{cursor:pointer;font-weight:650}:focus-visible{outline:3px solid #008a83;outline-offset:2px}@media(max-width:570px){.grid{display:block}main{padding:10px}header,section,details{padding:14px}}
+</style></head><body><main><header><img src="assistant-logo.png" alt="驭课" width="52" height="52"><div><h1>MoMA 接入助手</h1><p id="project"></p></div></header>
+<section><h2>连接配置</h2><p class="hint" id="catalog"></p><pre id="alerts"></pre><div class="grid"><label>业务用途<select id="tasks"></select></label><label>模型 ID<input id="model"></label></div><p class="hint" id="reason"></p>
+<form id="form"><label>项目 API Key<input id="key" type="password" autocomplete="off" required></label><button id="test">测试文本连接</button> <span class="hint">每次调用可能计费</span></form><pre id="result" aria-live="polite"></pre></section>
+<section aria-label="助手对话"><h2>与接入助手对话</h2><pre id="conversation" aria-live="polite"></pre><label>你的问题<textarea id="question" maxlength="2400" rows="3" placeholder="例如：为什么连接未通过？下一步应该查什么？"></textarea></label><button type="button" id="ask">发送问题</button> <button class="secondary" type="button" id="clearChat">清空对话</button><p class="hint">使用上方密钥和文本模型。发送可能计费，对话只保留在本页。</p></section>
+<details><summary>项目反馈与测试回执</summary><label>报告周期<select id="policy"><option value="daily">每日（北京时间）</option><option value="project-end">项目结束时</option></select></label><button id="finish">汇总测试用量</button><pre id="reports"></pre><h2>测试回执</h2><pre id="history"></pre></details></main>
 <script>
 const el=id=>document.getElementById(id),show=x=>JSON.stringify(x,null,2);
 async function call(path,data={}){const r=await fetch(path.slice(1),{method:'POST',headers:{'Content-Type':'application/json','X-Local-Token':'__LOCAL_TOKEN__'},body:JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 let rows=[];
-function select(){const row=rows[el('tasks').selectedIndex];if(!row)return;el('model').value=row.model;el('reason').textContent=row.reason;el('test').disabled=row.kind!=='text';}
-async function load(initial){const s=await call('/state');rows=s.tasks;if(initial){el('tasks').replaceChildren(...rows.map(r=>new Option(r.name,r.name)));select()}el('project').textContent=s.project;el('catalog').textContent=s.catalogError||(s.synced?'目录同步于 '+s.synced:'当前读取项目示例，等待配置平台目录');el('alerts').textContent=s.alerts.join('\n');el('policy').value=s.policy;el('reports').textContent=show(s.reports);el('history').textContent=show(s.receipts);}
+function select(){const row=rows[el('tasks').selectedIndex];if(!row)return;el('model').value=row.model;el('reason').textContent=row.reason;el('ask').disabled=el('test').disabled=row.kind!=='text';}
+async function load(initial){const s=await call('/state');rows=s.tasks;if(initial){el('tasks').replaceChildren(...rows.map(r=>new Option(r.name,r.name)));select()}el('project').textContent=s.project;el('catalog').textContent=s.catalogError||(s.synced?'目录同步于 '+s.synced:'当前读取项目示例，等待配置平台目录');el('alerts').textContent=s.alerts.join('\n');el('policy').value=s.policy;el('reports').textContent=s.reports.length?show(s.reports):'暂无报告';el('history').textContent=s.receipts.length?show(s.receipts):'暂无测试回执';}
 el('tasks').onchange=select;el('form').onsubmit=async e=>{e.preventDefault();const key=el('key').value;el('key').value='';el('test').disabled=true;el('result').textContent='等待平台回执…';try{el('result').textContent=show(await call('/test',{task:el('tasks').value,model:el('model').value,key}));await load(false)}catch(e){el('result').textContent=e.message}finally{el('test').disabled=rows[el('tasks').selectedIndex]?.kind!=='text'}};
 let turns=[];
 el('clearChat').onclick=()=>{turns=[];el('conversation').textContent=''};
@@ -31,3 +29,4 @@ el('ask').onclick=async()=>{
 };
 el('policy').onchange=()=>call('/policy',{policy:el('policy').value});el('finish').onclick=async()=>{el('result').textContent=show(await call('/finish'));await load(false)};load(true);setInterval(()=>load(false),60000);
 </script>
+</body></html>
