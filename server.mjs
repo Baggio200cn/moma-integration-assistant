@@ -1,3 +1,4 @@
+import {askAssistant} from './assistant.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,11 +50,20 @@ http.createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/widget.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(fs.readFileSync(new URL('./widget.js',import.meta.url)));}
   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-local-token']!==token)return json(403,{error:'请从本机助手页面操作'});
   try{
-    let body='';for await(const chunk of req){body+=chunk;if(body.length>8192)return json(413,{error:'输入过长'});}
+    let body='';for await(const chunk of req){body+=chunk;if(body.length>65536)return json(413,{error:'输入过长'});}
     const input=JSON.parse(body||'{}');
     if(req.url==='/state'){daily();return json(200,{project:project.name,tasks:project.tasks.map(t=>({...t,...recommend(t,state.catalog)})),synced:state.synced,alerts:state.alerts,catalogError,policy:state.policy,reports:state.reports,receipts:state.receipts});}
     if(req.url==='/policy'&&['daily','project-end'].includes(input.policy)){state.policy=input.policy;save();return json(200,{ok:true});}
     if(req.url==='/finish'){const item=report('项目结束',state.receipts);if(state.policy==='project-end'){state.reports=state.reports.filter(r=>r.period!==item.period);state.reports.push(item);save();}return json(200,item);}
+    if(req.url==='/chat'){
+      const task=project.tasks.find(t=>t.name===input.task);
+      if(!task || task.kind!=='text')return json(400,{error:'请选择文本用途'});
+      const context={project:project.name,task:task.name,recommendation:recommend(task,state.catalog),catalogSynced:state.synced||null,
+        lastTest:state.receipts.filter(r=>r.task===task.name).at(-1)||null,alerts:state.alerts.slice(-5),policy:state.policy};
+      const answer=await askAssistant({endpoint:env.TEXT_ENDPOINT||'https://www.mobileopentokenaccess.com/maas/ai/aiFactoryServer/v1/apis/1/v1/chat/completions',
+        model:input.model,key:input.key,turns:input.turns,context});
+      return json(200,answer);
+    }
     if(req.url==='/test'){
       const task=project.tasks.find(t=>t.name===input.task);
       if(task?.kind!=='text')return json(400,{error:'当前适配器支持文本实测'});

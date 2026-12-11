@@ -22,3 +22,15 @@ test('计费限制保留请求标识，缺失用量标未知',async()=>{
   const r=await testText({endpoint:'https://example.org',key:'fixture',model:'alias'},async()=>Response.json({error:{code:'Arrearage'}},{status:400,headers:{'x-request-id':'test-id'}}));
   assert.equal(r.pass,false);assert.equal(r.tokens,null);assert.equal(r.requestId,'test-id');assert.match(r.guidance,/额度/);
 });
+
+import {askAssistant} from './assistant.mjs';
+test('对话携带前文和当前项目，不将密钥写入模型消息',async()=>{
+  const result=await askAssistant({endpoint:'https://example.org',key:'secret-fixture',model:'model',context:{project:'联调项目'},turns:[
+    {role:'user',content:'如何配置？'},{role:'assistant',content:'选择文本用途。'},{role:'user',content:'然后呢？'}
+  ]},async(_,options)=>{
+    const {messages}=JSON.parse(options.body);assert.match(messages[0].content,/联调项目/);
+    assert.equal(messages.length,4);assert.ok(!options.body.includes('secret-fixture'));
+    return Response.json({choices:[{message:{content:'请填写已开通的模型 ID。'}}]});
+  });
+  assert.equal(result.pass,true);assert.match(result.reply,/模型 ID/);
+});
